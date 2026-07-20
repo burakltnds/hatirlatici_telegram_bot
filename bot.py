@@ -1,6 +1,8 @@
 import os
 import asyncio
 import datetime
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes, Defaults
 
@@ -234,6 +236,23 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 # ==========================================
+# RENDER İÇİN SAHTE WEB SUNUCUSU
+# ==========================================
+class DummyHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        # Render ping attığında 200 (Başarılı) kodu dönecek
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"Render kandirildi! Bot 7/24 Ayakta.")
+
+def run_dummy_server():
+    # Render'ın atadığı PORT'u al, bulamazsa 8080 kullan
+    port = int(os.environ.get("PORT", 8080))
+    server = HTTPServer(("0.0.0.0", port), DummyHandler)
+    server.serve_forever()
+
+
+# ==========================================
 # MAIN BAŞLATICI
 # ==========================================
 
@@ -241,7 +260,10 @@ def main():
     TOKEN = os.environ.get("TELEGRAM_TOKEN")
     
     if not TOKEN:
-        raise ValueError("TELEGRAM_TOKEN bulunamadı! Lütfen .env dosyanı kontrol et.")
+        raise ValueError("TELEGRAM_TOKEN bulunamadı! Lütfen ayarlarını kontrol et.")
+    
+    # Sahte web sunucusunu arka planda ayrı bir iş parçacığı (thread) olarak başlat
+    threading.Thread(target=run_dummy_server, daemon=True).start()
     
     defaults = Defaults(tzinfo=TR_TZ)
     app = Application.builder().token(TOKEN).defaults(defaults).build()
