@@ -1,1 +1,6 @@
 .env
+
+hatirlaticilar.db
+
+__pycache__/
+*.py[cod]
